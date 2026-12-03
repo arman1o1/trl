@@ -3427,3 +3427,19 @@ def test_train_vlm_flash_attention_teacher_image_mask_raises(tmp_path, vlm_datas
             args=training_args,
             train_dataset=vlm_dataset,
         )
+
+
+def test_gold_trainer_init_sets_pad_token_fallback_for_plain_tokenizer(tmp_path):
+    model_id = "trl-internal-testing/tiny-LlamaForCausalLM-3.2"
+    dataset = load_dataset("trl-internal-testing/zen", "conversational_prompt_completion", split="train")
+
+    trainer = GOLDTrainer(
+        model=model_id,
+        teacher_model=model_id,
+        args=GOLDConfig(output_dir=str(tmp_path), report_to="none", use_cpu=True, bf16=False),
+        train_dataset=dataset,
+    )
+
+    assert trainer._tokenizer.pad_token == trainer._tokenizer.eos_token
+    assert trainer.pad_token_id == trainer._tokenizer.eos_token_id
+    assert trainer.data_collator.tokenizer.pad_token_id == trainer._tokenizer.eos_token_id
